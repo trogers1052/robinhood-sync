@@ -89,7 +89,7 @@ class TestDefaults:
     def test_sync_defaults(self):
         s = Settings(robinhood_username="u", robinhood_password="p")
         assert s.poll_interval_minutes == 10
-        assert s.sync_history_days == 30
+        assert s.sync_history_days is None  # full history every sync
 
     def test_market_hours_defaults(self):
         s = Settings(robinhood_username="u", robinhood_password="p")

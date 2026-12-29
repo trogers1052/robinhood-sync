@@ -319,7 +319,7 @@ def run_continuous(settings: Settings, since_days: Optional[int] = None) -> int:
         logger.info("=" * 60)
         scheduler.log_status()
         logger.info(f"Poll interval: {settings.poll_interval_minutes} minutes")
-        logger.info(f"Sync history: {sync_days} days")
+        logger.info(f"Sync history: {f'{sync_days} days' if sync_days else 'full'}")
         logger.info("=" * 60)
 
         # Always do an initial sync at startup
@@ -423,8 +423,10 @@ def run_continuous(settings: Settings, since_days: Optional[int] = None) -> int:
             try:
                 import time as _time
                 _sync_start = _time.monotonic()
-                # Use shorter history for incremental syncs
-                incremental_days = min(sync_days, 7)
+                # Same window as the initial sync (full history by default):
+                # a shorter incremental window silently lost every fill made
+                # during an outage longer than it.
+                incremental_days = sync_days
                 # Also sync current positions
                 service.sync_positions()
                 logger.info("Current positions synced")
