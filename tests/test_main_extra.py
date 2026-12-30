@@ -243,6 +243,36 @@ class TestRunContinuousLoop:
         assert rc == 0
         svc.sync_positions.assert_called()
 
+    def test_loop_cycles_scan_the_same_window_as_startup(self, mock_settings):
+        """Incremental cycles must not shrink the window: a 7-day window lost
+        every fill made during an outage longer than that."""
+        mock_settings.sync_history_days = None
+        svc = _mock_service()
+        svc.sync_trades.return_value = (0, 0)
+        sch = self._scheduler(market_open=True)
+
+        call = {"n": 0}
+
+        def is_market_hours():
+            call["n"] += 1
+            if call["n"] >= 3:
+                main._shutdown_requested = True
+            return True
+
+        sch.is_market_hours.side_effect = is_market_hours
+        patches = self._patch_env(svc, sch)
+        for p in patches:
+            p.start()
+        try:
+            rc = main.run_continuous(mock_settings)
+        finally:
+            for p in patches:
+                p.stop()
+        assert rc == 0
+        windows = [c.kwargs["since_days"] for c in svc.sync_trades.call_args_list]
+        assert len(windows) >= 2, "expected startup sync plus at least one cycle"
+        assert all(w is None for w in windows)
+
     def test_unhealthy_reconnect_fail_exits(self, mock_settings):
         svc = _mock_service()
         svc.is_healthy.return_value = False

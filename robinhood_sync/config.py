@@ -102,8 +102,15 @@ class Settings(BaseServiceSettings):
     poll_interval_minutes: int = Field(
         10, description="How often to poll Robinhood during market hours (minutes)"
     )
-    sync_history_days: int = Field(
-        30, description="How many days of history to sync on first run"
+    sync_history_days: Optional[int] = Field(
+        None,
+        description=(
+            "Days of order history to scan each sync; unset scans all of it. "
+            "Robinhood returns the full history on every call and already-"
+            "synced orders are skipped via Redis, so a full scan is cheap, and "
+            "it is the only window no outage can outlast. A fixed window lost "
+            "every fill made while the service was down longer than it."
+        ),
     )
 
     # Market hours (Eastern Time)
